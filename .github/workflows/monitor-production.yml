@@ -5,8 +5,12 @@ on:
   schedule:
     - cron: "17 */6 * * *"
 
+permissions:
+  contents: read
+
 jobs:
-  monitor:
+  public-site:
+    name: Public site availability
     runs-on: ubuntu-latest
     steps:
       - name: Check production
@@ -14,7 +18,32 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://eging.rss7.net"
-          curl --fail --silent --show-error --location --retry 2 "$BASE/health.php" | grep -q '"ok":true'
-          curl --fail --silent --show-error --location --retry 2 "$BASE/" | grep -q "EGING GEAR LAB"
-          curl --fail --silent --show-error --location --retry 2 "$BASE/robots.txt" | grep -q "sitemap.xml"
-          curl --fail --silent --show-error --location --retry 2 "$BASE/sitemap.xml" | grep -q "<urlset"
+          health=$(curl --fail --silent --show-error --location --retry 2 --max-time 20 "$BASE/health.php")
+          jq -e '.ok == true and .app == "eging-gear-lab"' <<< "$health" >/dev/null
+          for path in / /compare.php /conditions.php /robots.txt /sitemap.xml; do
+            body=$(curl --fail --silent --show-error --location --retry 2 --max-time 20 "$BASE$path")
+            case "$path" in
+              /) grep -q 'EGING GEAR LAB' <<< "$body" ;;
+              /robots.txt) grep -q 'sitemap.xml' <<< "$body" ;;
+              /sitemap.xml) grep -q '<urlset' <<< "$body" ;;
+              *) grep -q '<h1' <<< "$body" ;;
+            esac
+            echo "PASS $path"
+          done
+
+  database:
+    name: Database readiness (CMS)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require authenticated database connection
+        shell: bash
+        run: |
+          set -euo pipefail
+          health=$(curl --fail --silent --show-error --location --retry 2 --max-time 20 "https://eging.rss7.net/health.php")
+          if jq -e '.ok == true and .app == "eging-gear-lab" and .db == "ok"' <<< "$health" >/dev/null; then
+            echo "Database: ready" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Database: NOT READY (see issue #41). Public fallback may still work." >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Database readiness check failed; do not mark CMS or full site complete."
+            exit 1
+          fi
