@@ -35,15 +35,17 @@ jobs:
     name: Database readiness (CMS)
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
       - name: Require authenticated database connection
         shell: bash
         run: |
           set -euo pipefail
-          health=$(curl --fail --silent --show-error --location --retry 2 --max-time 20 "https://eging.rss7.net/health.php")
-          if jq -e '.ok == true and .app == "eging-gear-lab" and .db == "ok"' <<< "$health" >/dev/null; then
-            echo "Database: ready" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "Database: NOT READY (see issue #41). Public fallback may still work." >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::Database readiness check failed; do not mark CMS or full site complete."
+          if ! health=$(curl --fail --silent --show-error --location --retry 2 --max-time 20 "https://eging.rss7.net/health.php"); then
+            echo "Database: NOT READY - health_transport_failed (HTTP or network error)." >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Database readiness unknown: health endpoint HTTP or network error."
             exit 1
           fi
+          python3 .github/scripts/check-database-readiness.py <<< "$health"
