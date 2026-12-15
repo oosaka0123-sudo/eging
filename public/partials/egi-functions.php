@@ -13,22 +13,38 @@ function egl_scenes(){
   'all'=>['label'=>'基本5モデル','detail'=>'5つの定番タイプを重量・沈下速度で比較。','reason'=>'基本5モデルをメーカー公表の重量・沈下速度で横並びにしています。ディープ専用モデルは「深め・潮流」から追加で比較できます。','slugs'=>['yamashita-k-basic','yamashita-k-shallow','yamashita-k-super-shallow','shimano-clinch-flashboost','daiwa-amorous-joint'],'note'=>'数値が大きいほど静水時の目安としてゆっくり沈みます。深場にはディープ専用モデルも検討してください。']
  ];
 }
-function egl_photo($model){
- // Never treat an arbitrary URL as proof of usage rights.
- // Product image publication requires a reviewed source, explicit permission and safe image path.
- $url=$model['photo_url']??'';
- if(($model['photo_permission']??false)!==true || empty($model['photo_rights_source']))return '';
- // Yahoo Shopping affiliate imagery can be shown only with a verified affiliate link.
- if(($model['photo_license_type']??'direct')==='yahoo-affiliate' && egl_purchase($model)==='')return '';
- if(!is_string($url))return '';
- if(preg_match('#^/assets/img/products/[a-z0-9-]+\\.(?:webp|jpg|jpeg|png)$#',$url)){
-  $path=realpath(__DIR__.'/../'.ltrim($url,'/'));
-  $root=realpath(__DIR__.'/../assets/img/products');
-  if($root && $path && str_starts_with($path,$root.DIRECTORY_SEPARATOR) && is_file($path))return $url;
-  return '';
+// An editor must verify the physical product, source and local redistribution rights.
+function egl_photo_approved(array $model, string $slug): bool {
+ if (($model['photo_permission'] ?? false) !== true || ($model['photo_status'] ?? '') !== 'licensed') return false;
+ foreach (['photo_rights_source','photo_sku','photo_color','photo_type'] as $field) {
+  if (!is_string($model[$field] ?? null) || trim($model[$field]) === '') return false;
  }
- if(!filter_var($url,FILTER_VALIDATE_URL) || parse_url($url,PHP_URL_SCHEME)!=='https')return '';
- return $url;
+ if (($model['size'] ?? '') !== '3.5号' || ($model['photo_size'] ?? '') !== $model['size']
+     || $model['photo_type'] !== ($model['type'] ?? '')) return false;
+ if (!preg_match('/^[a-z0-9-]+$/D', $slug) || !is_string($model['photo_url'] ?? null)
+     || !preg_match('#^/assets/img/products/'.$slug.'\.(webp|jpg|jpeg|png)$#D', $model['photo_url'])) return false;
+ $expires = $model['photo_valid_until'] ?? '';
+ if ($expires !== 'perpetual') {
+  $zone = new DateTimeZone('Asia/Tokyo');
+  if (!is_string($expires) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $expires)) return false;
+  $date = DateTimeImmutable::createFromFormat('!Y-m-d', $expires, $zone);
+  if (!$date || $date->format('Y-m-d') !== $expires || $date < new DateTimeImmutable('today', $zone)) return false;
+ }
+ return match ($model['photo_license_type'] ?? '') {
+  'direct' => true,
+  'yahoo-affiliate' => egl_purchase($model) !== '',
+  default => false,
+ };
+}
+
+function egl_photo($model, $slug){
+ if (!egl_photo_approved($model, $slug)) return '';
+ $root = realpath(__DIR__.'/../assets/img/products');
+ $path = realpath(__DIR__.'/..'.$model['photo_url']);
+ if (!$root || !$path || $path !== $root.'/'.basename($model['photo_url']) || !is_file($path)) return '';
+ $mime = @getimagesize($path)['mime'] ?? '';
+ $ext = pathinfo($path, PATHINFO_EXTENSION);
+ return $mime === 'image/'.($ext === 'jpg' ? 'jpeg' : $ext) ? $model['photo_url'] : '';
 }
 function egl_https($url){
  return is_string($url)&&filter_var($url,FILTER_VALIDATE_URL)&&parse_url($url,PHP_URL_SCHEME)==='https'?$url:'';
