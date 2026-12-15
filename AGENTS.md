@@ -29,3 +29,7 @@ This project follows `oosaka0123-sudo/ai-master`. The master Security / Secret /
 - Prefer small readable PRs and run CI PHP lint, browser smoke + condition journey tests and Lighthouse.
 - Actual deploy uses central `rss7-ai-works` FTPS broker. Report completed only for live-verified URLs and interactions.
 - Keep sources, evidence, image rights and advertising status honest; no fabricated completion claims.
+
+## Codex Cloud チーム運用
+
+オーナーからチーム作業を依頼されたら、統括本部が [運用手順](docs/team/README.md) を読み、必要な部署の指示書だけを適用する。単独で完結する作業は直接行う。サブエージェントへの並行委任は依頼された範囲で行う。上記の権利・安全・公開ルールを全員に適用する。
