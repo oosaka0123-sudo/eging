@@ -1,6 +1,6 @@
 <?php
 // Required: $slug (catalog key), $model (verified catalog row)
-$cardPhoto=egl_photo($model);
+$cardPhoto=egl_photo($model,$slug);
 $cardPurchase=egl_purchase($model);
 $detailHref='/gear-compare-item.php?model='.rawurlencode((string)$slug);
 ?>

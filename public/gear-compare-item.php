@@ -13,7 +13,7 @@ require __DIR__.'/partials/header.php';
 <?php if(!$model):?>
 <section class="egl-section"><div class="egl-container"><h1 class="egl-main-title">商品が見つかりません</h1><p class="egl-lead">URLをお確かめください。</p><a class="egl-btn egl-btn--primary" href="/compare.php">比較ページへ戻る →</a></div></section>
 <?php else:
-$photo=egl_photo($model);
+$photo=egl_photo($model,$slug);
 $purchase=egl_purchase($model);
 $yahooSearch='https://shopping.yahoo.co.jp/search?p='.rawurlencode($model['brand'].' '.$model['name'].' '.$model['size']);
 ?>
