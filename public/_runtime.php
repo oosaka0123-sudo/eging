@@ -41,5 +41,7 @@ function eging_schema_file(): string
 
 function eging_require_bootstrap(): void
 {
+    // bootstrap.php is included in function scope. Export only the page dependencies.
+    global $pdo, $config, $loginRateDir;
     require_once eging_private_path('app/bootstrap.php');
 }

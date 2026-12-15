@@ -10,7 +10,7 @@ if(!is_file($configFile)){
 try{
     eging_require_bootstrap();
 }catch(Throwable $e){
-    error_log('EGING simulate bootstrap error: '.$e->getMessage());
+    error_log('EGING simulate bootstrap error.');
     http_response_code(503);
     echo json_encode(['error'=>'service_unavailable'], JSON_UNESCAPED_UNICODE);
     exit;
@@ -67,7 +67,7 @@ try {
     ]);
     $row = $stmt->fetch();
 } catch (Throwable $e) {
-    error_log('EGING simulate query error: '.$e->getMessage());
+    error_log('EGING simulate query error.');
     http_response_code(503);
     echo json_encode(['error'=>'service_unavailable'], JSON_UNESCAPED_UNICODE);
     exit;
@@ -77,7 +77,15 @@ if (!$row) {
     echo json_encode(['error' => 'no_rule'], JSON_UNESCAPED_UNICODE);
     exit;
 }
+$output = json_decode($row['output'], true);
+$models = require dirname(__DIR__) . '/_comparison_egis.php';
+$model = $output['model'] ?? null;
+// Never infer a product from free-text recommendations or accept a URL from the DB.
+$detail = is_string($model) && isset($models[$model])
+    ? '/gear-compare-item.php?model=' . rawurlencode($model)
+    : null;
 echo json_encode([
-    'output' => json_decode($row['output'], true),
+    'output' => $output,
+    'detail_url' => $detail,
     'rationale' => $row['rationale'],
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

@@ -3,6 +3,7 @@ require dirname(__DIR__) . '/_runtime.php';
 eging_require_bootstrap();
 require_admin();
 
+$models = require dirname(__DIR__) . '/_comparison_egis.php';
 $choices = [
     'season' => ['spring'=>'春','autumn'=>'秋'],
     'field_type' => ['port'=>'堤防・漁港','rock'=>'磯','surf'=>'サーフ'],
@@ -24,7 +25,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
     $id = (int)($_POST['id'] ?? 0);
+    $model = $_POST['model'] ?? '';
+    if (!is_string($model) || ($model !== '' && !isset($models[$model]))) {
+        http_response_code(422);
+        exit('商品を選び直してください。');
+    }
     $output = json_encode([
+        'model' => $model,
         'rod' => trim((string)($_POST['rod'] ?? '')),
         'egi' => trim((string)($_POST['egi'] ?? '')),
         'pe' => trim((string)($_POST['pe'] ?? '')),
@@ -114,6 +121,14 @@ table{width:100%;border-collapse:collapse;min-width:980px}th,td{padding:9px;bord
 <?php render_select('target_size','対象サイズ',$choices['target_size'],$edit['target_size']??null); ?>
 <?php render_select('time_of_day','時間帯',$choices['time_of_day'],$edit['time_of_day']??null); ?>
 <label>ロッド<input name="rod" value="<?=htmlspecialchars($edit['out']['rod']??'',ENT_QUOTES,'UTF-8')?>"></label>
+<label>照合済みの比較商品（任意）
+<select name="model"><option value="">未照合</option>
+<?php foreach ($models as $key => $model): ?>
+<option value="<?=htmlspecialchars($key, ENT_QUOTES,'UTF-8')?>" <?=($edit['out']['model'] ?? '') === $key ? 'selected' : ''?>>
+<?=htmlspecialchars(implode(' ', [$model['brand'], $model['name'], $model['size'], $model['type']]), ENT_QUOTES,'UTF-8')?>
+</option>
+<?php endforeach; ?>
+</select></label>
 <label>エギ<input name="egi" value="<?=htmlspecialchars($edit['out']['egi']??'',ENT_QUOTES,'UTF-8')?>"></label>
 <label>PE<input name="pe" value="<?=htmlspecialchars($edit['out']['pe']??'',ENT_QUOTES,'UTF-8')?>"></label>
 <label>リーダー<input name="leader" value="<?=htmlspecialchars($edit['out']['leader']??'',ENT_QUOTES,'UTF-8')?>"></label>
