@@ -4,7 +4,7 @@ eging_require_bootstrap();
 require_admin();
 
 function cms_table_exists(PDO $pdo, string $table): bool {
-    $stmt = $pdo->prepare('SHOW TABLES LIKE ?');
+    $stmt = $pdo->prepare('SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?');
     $stmt->execute([$table]);
     return (bool)$stmt->fetchColumn();
 }
